@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Fraud Detection System</title>
+
+    <style>
+        body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: url("bg.jpg") no-repeat center center fixed;
+    background-size: cover;
+    }
+
+        .container {
+            width: 400px;
+            margin: 60px auto;
+            padding: 25px;
+            border-radius: 15px;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(10px);
+            color: white;
+            box-shadow: 0 0 20px rgba(0,0,0,0.7);
+        }
+
+        h2 {
+            text-align: center;
+            color: #00ffcc;
+        }
+
+        label {
+            font-size: 14px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 8px;
+            margin-top: 5px;
+            margin-bottom: 12px;
+            border-radius: 8px;
+            border: none;
+        }
+
+        button {
+            width: 100%;
+            padding: 10px;
+            background: linear-gradient(45deg, #00ffcc, #0077ff);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.85;
+        }
+
+        #result {
+            margin-top: 15px;
+            text-align: center;
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .fraud {
+            color: red;
+        }
+
+        .safe {
+            color: lightgreen;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+    <h2>🔐 Fraud Detection System</h2>
+
+    <label>Step</label>
+    <input type="number" id="step" placeholder="Enter step">
+
+    <label>Transaction Type</label>
+    <select id="type">
+        <option value="PAYMENT">PAYMENT</option>
+        <option value="TRANSFER">TRANSFER</option>
+        <option value="CASH_OUT">CASH_OUT</option>
+        <option value="CASH_IN">CASH_IN</option>
+        <option value="DEBIT">DEBIT</option>
+    </select>
+
+    <label>Amount</label>
+    <input type="number" id="amount" placeholder="Enter amount">
+
+    <label>Old Balance (Sender)</label>
+    <input type="number" id="oldbalanceOrg">
+
+    <label>New Balance (Sender)</label>
+    <input type="number" id="newbalanceOrig">
+
+    <label>Old Balance (Receiver)</label>
+    <input type="number" id="oldbalanceDest">
+
+    <label>New Balance (Receiver)</label>
+    <input type="number" id="newbalanceDest">
+
+    <button onclick="checkFraud()">Check Fraud</button>
+
+    <div id="result"></div>
+</div>
+
+<script>
+function checkFraud() {
+
+    const data = {
+        step: Number(document.getElementById("step").value),
+        type: document.getElementById("type").value,
+        amount: Number(document.getElementById("amount").value),
+        oldbalanceOrg: Number(document.getElementById("oldbalanceOrg").value),
+        newbalanceOrig: Number(document.getElementById("newbalanceOrig").value),
+        oldbalanceDest: Number(document.getElementById("oldbalanceDest").value),
+        newbalanceDest: Number(document.getElementById("newbalanceDest").value)
+    };
+
+    fetch("http://127.0.0.1:8000/predict", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(data)
+    })
+    .then(response => {
+        if (!response.ok) {
+            throw new Error("Server error");
+        }
+        return response.json();
+    })
+    .then(result => {
+        console.log(result); // DEBUG
+
+        let resultDiv = document.getElementById("result");
+
+        if (result.error) {
+            resultDiv.innerHTML = "⚠️ " + result.error;
+            return;
+        }
+
+        if(result.result === "FRAUD") {
+            resultDiv.className = "fraud";
+        } else {
+            resultDiv.className = "safe";
+        }
+
+        resultDiv.innerHTML = `
+            ${result.result} <br>
+            Probability: ${result.probability.toFixed(2)}
+        `;
+    })
+    .catch(error => {
+        console.error(error);
+        document.getElementById("result").innerHTML = "⚠️ Failed to get response";
+    });
+}
+</script>
+</body>
+</html>
